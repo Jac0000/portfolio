@@ -1,0 +1,3101 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>My Portfolio</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link
+		href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+		rel="stylesheet">
+	<style>
+		:root {
+			--grid-size: 50px;
+			--card-bg: rgba(255, 255, 255, 0.045);
+			--card-border: rgba(255, 255, 255, 0.12);
+		}
+
+		html,
+		body {
+			margin: 0;
+			width: 100%;
+			min-height: 100%;
+			overflow-x: hidden;
+			overflow-y: auto;
+			background: #050505;
+			color: white;
+			font-family: Arial, sans-serif;
+		}
+
+		body {
+			position: relative;
+		}
+
+		#scene {
+			position: relative;
+			height: 100vh;
+			overflow: hidden;
+			background: #050505;
+			z-index: 1;
+		}
+
+		canvas {
+			display: block;
+			width: 100vw;
+			height: 100vh;
+		}
+
+		#display {
+			position: absolute;
+			inset: 0;
+			z-index: 1;
+		}
+
+		/* ------------------------------------------------ */
+		/* OVERLAY */
+		/* ------------------------------------------------ */
+
+		.focus-overlay {
+			position: absolute;
+			inset: 0;
+			z-index: 15;
+			overflow: hidden;
+			pointer-events: none;
+		}
+
+		.focus-overlay.hidden {
+			display: none;
+		}
+
+		/* ------------------------------------------------ */
+		/* GRID */
+		/* ------------------------------------------------ */
+
+		#focusGrid {
+			position: absolute;
+			inset: 0;
+
+			z-index: 2;
+
+			opacity: 0;
+
+			background-image:
+				linear-gradient(to right,
+					rgba(255, 255, 255, 0.08) 1px,
+					transparent 1px),
+
+				linear-gradient(to bottom,
+					rgba(255, 255, 255, 0.08) 1px,
+					transparent 1px);
+
+			background-size: 50px 50px;
+
+			background-position: center center;
+
+			transform: scale(0.15);
+
+			filter:
+				drop-shadow(0 0 20px rgba(255, 255, 255, 0.08));
+		}
+
+		/* ------------------------------------------------ */
+		/* FLOATING FOCUS CARDS */
+		/* ------------------------------------------------ */
+
+		#focusCards {
+			position: absolute;
+
+			inset: 0;
+
+			z-index: 30;
+
+			display: flex;
+
+			flex-direction: column;
+
+			align-items: flex-start;
+
+			gap: 18px;
+
+			padding-left: 80px;
+
+			padding-top: 120px;
+
+			opacity: 0;
+
+			transform: translateY(40px);
+		}
+
+		.focus-card {
+			position: relative;
+
+			z-index: 31;
+
+			width: 320px;
+
+			padding: 22px;
+
+			background:
+				rgba(15, 15, 15, 0.75);
+
+			border:
+				1px solid rgba(255, 255, 255, 0.12);
+
+			backdrop-filter: blur(8px);
+
+			color: white;
+
+			font-family: sans-serif;
+
+			box-shadow:
+				0 0 30px rgba(255, 255, 255, 0.05);
+		}
+
+		/* ------------------------------------------------ */
+		/* SCROLL CONTENT */
+		/* ------------------------------------------------ */
+
+		#content {
+			position: relative;
+
+			z-index: 20;
+
+			min-height: 180vh;
+
+			padding: 32px 80px 100px;
+
+			display: none;
+
+			grid-template-columns: auto auto auto;
+
+			place-items: center;
+
+			background:
+				radial-gradient(circle at center top,
+					rgba(255, 255, 255, 0.05),
+					transparent 55%),
+				#050505;
+		}
+
+		#content.active {
+			display: grid;
+		}
+
+		/* ------------------------------------------------ */
+		/* GRID INSIDE SCROLL AREA */
+		/* ------------------------------------------------ */
+
+		#content::before {
+			content: "";
+
+			position: absolute;
+
+			inset: 0;
+
+			z-index: 1;
+
+			pointer-events: none;
+
+			background-image:
+				linear-gradient(to right,
+					rgba(255, 255, 255, 0.06) 1px,
+					transparent 1px),
+
+				linear-gradient(to bottom,
+					rgba(255, 255, 255, 0.06) 1px,
+					transparent 1px);
+
+			background-size:
+				var(--grid-size) var(--grid-size);
+
+			background-position: center center;
+		}
+
+		/* ------------------------------------------------ */
+		/* CONTENT CARDS */
+		/* ------------------------------------------------ */
+
+		.content-card {
+			position: relative;
+
+			z-index: 50;
+
+			width: min(360px, calc(100vw - 120px));
+
+			padding: 24px;
+
+			margin-bottom: 24px;
+
+			border-radius: 16px;
+
+			background: rgba(15, 15, 15, 0.95);
+
+			border: 1px solid rgba(255, 255, 255, 0.09);
+
+			backdrop-filter: blur(4px);
+
+			line-height: 1.5;
+
+			box-shadow:
+				0 0 20px rgba(0, 0, 0, 0.35);
+
+			overflow: hidden;
+		}
+
+		.content-card img {
+			width: 100%;
+		}
+
+		.caption {
+			position: absolute;
+
+			left: 0;
+			bottom: 0;
+
+			width: 100%;
+
+			padding: 14px;
+
+			background: rgba(0, 0, 0, 0.85);
+
+			color: white;
+
+			transform: translateY(100%);
+
+			transition: transform 0.5s ease;
+		}
+
+		.content-card:hover .caption {
+			transform: translateY(0);
+		}
+
+		/* ------------------------------------------------ */
+		/* HINT */
+		/* ------------------------------------------------ */
+
+		.hint {
+			position: fixed;
+
+			left: 16px;
+
+			bottom: 16px;
+
+			z-index: 60;
+
+			padding: 10px 12px;
+
+			background: rgba(0, 0, 0, 0.55);
+
+			border:
+				1px solid rgba(255, 255, 255, 0.15);
+
+			border-radius: 10px;
+
+			font-size: 12px;
+
+			user-select: none;
+
+			pointer-events: none;
+		}
+
+		/* ================================================ */
+		/* EARTH FOCUS OVERLAY                              */
+		/* ================================================ */
+
+		#earthFocusOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 200;
+			pointer-events: none;
+			overflow: hidden;
+		}
+
+		#earthFocusOverlay.hidden {
+			display: none;
+		}
+
+		/* ------------------------------------------------ */
+		/* ------------------------------------------------ */
+		/* EARTH SWEEPER CANVAS                             */
+		/* Lives on top of earthPage, drawn each frame by   */
+		/* the sprite-sheet renderer during the sweep phase */
+		/* ------------------------------------------------ */
+
+		#earthSweeperCanvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			z-index: 218;
+			pointer-events: none;
+			display: none;
+		}
+
+		/* ------------------------------------------------ */
+		/* EARTH INFO PAGE                                  */
+		/* ------------------------------------------------ */
+
+		#earthPage {
+			position: absolute;
+			inset: 0;
+			z-index: 205;
+			overflow-y: auto;
+			overflow-x: hidden;
+			clip-path: inset(0 100% 0 0);
+			opacity: 1;
+			pointer-events: none;
+			scrollbar-width: thin;
+			scrollbar-color: rgba(0, 140, 255, 0.35) transparent;
+
+			background:
+				radial-gradient(ellipse 80% 40% at 70% 0%,
+					rgba(0, 50, 120, 0.45) 0%, transparent 100%),
+				radial-gradient(ellipse 50% 50% at 5% 100%,
+					rgba(0, 25, 70, 0.3) 0%, transparent 100%),
+				#010A1A;
+		}
+
+		#earthPage.interactive {
+			pointer-events: auto;
+		}
+
+		/* Fine blue grid */
+		#earthPage::before {
+			content: '';
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			z-index: 0;
+			background-image:
+				linear-gradient(to right, rgba(0, 80, 180, 0.07) 1px, transparent 1px),
+				linear-gradient(to bottom, rgba(0, 80, 180, 0.07) 1px, transparent 1px);
+			background-size: 50px 50px;
+		}
+
+		/* ------------------------------------------------ */
+		/* EXIT BUTTON                                      */
+		/* ------------------------------------------------ */
+
+		#earthExitBtn {
+			position: fixed;
+			top: 26px;
+			right: 30px;
+			z-index: 230;
+			width: 58px;
+			height: 58px;
+			border-radius: 50%;
+			border: 1.5px solid rgba(0, 160, 255, 0.45);
+			background: rgba(1, 10, 28, 0.88);
+			cursor: pointer;
+			padding: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			backdrop-filter: blur(10px);
+			box-shadow:
+				0 0 22px rgba(0, 140, 255, 0.2),
+				inset 0 0 16px rgba(0, 40, 100, 0.5);
+			opacity: 0;
+			transform: scale(0.75) rotate(-30deg);
+			pointer-events: none;
+			transition:
+				box-shadow 0.25s ease,
+				border-color 0.25s ease;
+		}
+
+		#earthExitBtn.visible {
+			opacity: 1;
+			transform: scale(1) rotate(0deg);
+			pointer-events: auto;
+			transition:
+				opacity 0.5s ease 0.15s,
+				transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s,
+				box-shadow 0.25s ease,
+				border-color 0.25s ease;
+		}
+
+		#earthExitBtn:hover {
+			border-color: rgba(0, 220, 255, 0.85);
+			box-shadow:
+				0 0 35px rgba(0, 170, 255, 0.55),
+				0 0 70px rgba(0, 100, 255, 0.2),
+				inset 0 0 22px rgba(0, 70, 160, 0.55);
+		}
+
+		#earthExitBtn svg {
+			width: 28px;
+			height: 28px;
+			display: block;
+		}
+
+		/* ------------------------------------------------ */
+		/* EARTH PAGE CONTENT                               */
+		/* ------------------------------------------------ */
+
+		#earthPageContent {
+			position: relative;
+			z-index: 2;
+			max-width: 840px;
+			margin: 0 auto;
+			padding: 0 44px 120px;
+			font-family: 'Space Mono', 'Courier New', monospace;
+		}
+
+		/* Hero */
+		.ep-hero {
+			padding: 80px 0 56px;
+		}
+
+		.ep-badge {
+			font-family: 'Space Mono', monospace;
+			font-size: 10px;
+			letter-spacing: 5px;
+			color: rgba(0, 220, 255, 0.65);
+			text-transform: uppercase;
+			margin-bottom: 18px;
+		}
+
+		.ep-title {
+			font-family: 'Orbitron', 'Arial Black', sans-serif;
+			font-size: clamp(64px, 13vw, 100px);
+			font-weight: 900;
+			letter-spacing: 0.08em;
+			line-height: 0.9;
+			margin: 0 0 18px;
+			background: linear-gradient(140deg,
+					#ffffff 0%,
+					#b0d8ff 35%,
+					#4ea0f0 65%,
+					#1a5fc0 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+
+		.ep-tagline {
+			font-family: 'Space Mono', monospace;
+			font-size: 13px;
+			color: rgba(130, 190, 255, 0.55);
+			letter-spacing: 4px;
+			text-transform: uppercase;
+			margin: 0 0 52px;
+		}
+
+		.ep-stats-row {
+			display: flex;
+			gap: 0;
+			flex-wrap: wrap;
+			border: 1px solid rgba(0, 80, 180, 0.25);
+			border-radius: 3px;
+			overflow: hidden;
+		}
+
+		.ep-stat {
+			flex: 1;
+			min-width: 160px;
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+			padding: 20px 24px;
+			border-right: 1px solid rgba(0, 80, 180, 0.2);
+			background: rgba(0, 20, 60, 0.4);
+		}
+
+		.ep-stat:last-child {
+			border-right: none;
+		}
+
+		.ep-stat-value {
+			font-family: 'Orbitron', monospace;
+			font-size: 18px;
+			font-weight: 700;
+			color: rgba(0, 220, 255, 0.95);
+			line-height: 1;
+		}
+
+		.ep-stat-label {
+			font-size: 9px;
+			letter-spacing: 2.5px;
+			text-transform: uppercase;
+			color: rgba(80, 140, 210, 0.6);
+		}
+
+		/* Divider */
+		.ep-divider {
+			border: none;
+			border-top: 1px solid rgba(0, 80, 180, 0.18);
+			margin: 44px 0;
+		}
+
+		/* Section heading */
+		.ep-section-label {
+			font-size: 9px;
+			letter-spacing: 5px;
+			text-transform: uppercase;
+			color: rgba(0, 160, 255, 0.65);
+			margin-bottom: 16px;
+		}
+
+		/* Cards */
+		.ep-card {
+			background: rgba(0, 20, 65, 0.45);
+			border: 1px solid rgba(0, 90, 190, 0.22);
+			border-radius: 3px;
+			padding: 28px 32px;
+			margin-bottom: 20px;
+			backdrop-filter: blur(6px);
+		}
+
+		.ep-card p {
+			font-size: 13px;
+			line-height: 1.9;
+			color: rgba(150, 195, 245, 0.82);
+			margin: 0 0 14px;
+		}
+
+		.ep-card p:last-child {
+			margin-bottom: 0;
+		}
+
+		/* Facts grid */
+		.ep-facts-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+			gap: 12px;
+			margin-bottom: 20px;
+		}
+
+		.ep-fact {
+			background: rgba(0, 15, 50, 0.6);
+			border: 1px solid rgba(0, 70, 165, 0.2);
+			border-radius: 3px;
+			padding: 18px 20px;
+		}
+
+		.ep-fact-value {
+			font-family: 'Orbitron', monospace;
+			font-size: 15px;
+			font-weight: 600;
+			color: rgba(0, 225, 255, 0.9);
+			margin-bottom: 6px;
+			line-height: 1;
+		}
+
+		.ep-fact-label {
+			font-size: 9px;
+			letter-spacing: 2px;
+			text-transform: uppercase;
+			color: rgba(70, 130, 200, 0.65);
+		}
+
+		/* Image */
+		.ep-image-wrap {
+			position: relative;
+			margin-bottom: 20px;
+			border: 1px solid rgba(0, 90, 190, 0.22);
+			border-radius: 3px;
+			overflow: hidden;
+			background: rgba(0, 10, 35, 0.8);
+		}
+
+		.ep-image-wrap img {
+			width: 100%;
+			display: block;
+			object-fit: cover;
+			max-height: 420px;
+			filter: saturate(1.08) brightness(0.92);
+		}
+
+		.ep-image-caption {
+			padding: 12px 18px;
+			font-size: 10px;
+			letter-spacing: 2.5px;
+			text-transform: uppercase;
+			color: rgba(80, 140, 210, 0.65);
+			border-top: 1px solid rgba(0, 70, 160, 0.2);
+		}
+
+		/* Links */
+		.ep-links {
+			list-style: none;
+			padding: 0;
+			margin: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		.ep-links li a {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			color: rgba(0, 175, 255, 0.8);
+			text-decoration: none;
+			font-size: 12px;
+			letter-spacing: 1.5px;
+			transition: color 0.2s ease, gap 0.2s ease;
+		}
+
+		.ep-links li a .link-arrow {
+			display: inline-block;
+			transition: transform 0.2s ease;
+			color: rgba(0, 220, 255, 0.55);
+		}
+
+		.ep-links li a:hover {
+			color: rgba(0, 230, 255, 1);
+			gap: 14px;
+		}
+
+		.ep-links li a:hover .link-arrow {
+			transform: translateX(4px);
+			color: rgba(0, 230, 255, 0.9);
+		}
+
+		/* Footer */
+		.ep-footer {
+			padding: 48px 0 20px;
+			text-align: center;
+			font-size: 9px;
+			letter-spacing: 4px;
+			color: rgba(0, 60, 130, 0.45);
+			text-transform: uppercase;
+		}
+
+		/* Scanline texture overlay for atmosphere */
+		.ep-hero::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background: repeating-linear-gradient(0deg,
+					transparent,
+					transparent 2px,
+					rgba(0, 30, 80, 0.04) 2px,
+					rgba(0, 30, 80, 0.04) 4px);
+			z-index: 0;
+		}
+
+		.ep-hero>* {
+			position: relative;
+			z-index: 1;
+		}
+
+		/* ================================================ */
+		/* EARTH PAGE — LIGHT-TO-DARK DIM ANIMATION         */
+		/* ================================================ */
+
+		/* Keyframes: bright light-blue tint fades to nothing */
+		@keyframes ep-dim {
+			0% {
+				opacity: 1;
+			}
+
+			100% {
+				opacity: 0;
+			}
+		}
+
+		/* Overlay sits above all page content, below exit button */
+		#earthPageGlow {
+			position: fixed;
+			inset: 0;
+			z-index: 220;
+			pointer-events: none;
+			opacity: 0;
+
+			/* Light-blue tint matching the sunlit face of the Earth sprite */
+			background:
+				linear-gradient(145deg,
+					rgba(160, 220, 255, 0.72) 0%,
+					rgba(100, 180, 255, 0.60) 45%,
+					rgba(55, 140, 240, 0.50) 100%);
+		}
+
+
+		/* ================================================ */
+		/* MOON FOCUS OVERLAY                               */
+		/* ================================================ */
+
+		#moonFocusOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 300;
+			pointer-events: none;
+			overflow: hidden;
+		}
+
+		#moonFocusOverlay.hidden {
+			display: none;
+		}
+
+		/* Whiteout: fades page elements to white on exit */
+		#moonPageWhiteout {
+			position: fixed;
+			inset: 0;
+			z-index: 320;
+			background: #ffffff;
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		/* ── Moon info page ───────────────────────────── */
+		#moonPage {
+			position: absolute;
+			inset: 0;
+			z-index: 305;
+			overflow-y: auto;
+			overflow-x: hidden;
+			pointer-events: none;
+			scrollbar-width: thin;
+			scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+			background:
+				radial-gradient(ellipse 70% 40% at 60% 0%,
+					rgba(220, 228, 255, 0.6) 0%, transparent 100%),
+				#F5F6FA;
+		}
+
+		#moonPage.interactive {
+			pointer-events: auto;
+		}
+
+		/* Fine charcoal grid */
+		#moonPage::before {
+			content: '';
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			z-index: 0;
+			background-image:
+				linear-gradient(to right, rgba(10, 10, 30, 0.06) 1px, transparent 1px),
+				linear-gradient(to bottom, rgba(10, 10, 30, 0.06) 1px, transparent 1px);
+			background-size: 50px 50px;
+		}
+
+		/* ── Moon exit button ─────────────────────────── */
+		#moonExitBtn {
+			position: fixed;
+			top: 26px;
+			right: 30px;
+			z-index: 330;
+			width: 58px;
+			height: 58px;
+			border-radius: 50%;
+			border: 1.5px solid rgba(20, 20, 50, 0.25);
+			background: rgba(248, 248, 255, 0.92);
+			cursor: pointer;
+			padding: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			backdrop-filter: blur(10px);
+			box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1), inset 0 0 12px rgba(200, 210, 255, 0.3);
+			opacity: 0;
+			transform: scale(0.75) rotate(-30deg);
+			pointer-events: none;
+			transition: box-shadow 0.25s ease, border-color 0.25s ease;
+		}
+
+		#moonExitBtn.visible {
+			opacity: 1;
+			transform: scale(1) rotate(0deg);
+			pointer-events: auto;
+			transition:
+				opacity 0.5s ease 0.1s,
+				transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s,
+				box-shadow 0.25s ease,
+				border-color 0.25s ease;
+		}
+
+		#moonExitBtn:hover {
+			border-color: rgba(20, 20, 80, 0.5);
+			box-shadow: 0 4px 30px rgba(0, 0, 0, 0.18), inset 0 0 18px rgba(180, 195, 255, 0.4);
+		}
+
+		#moonExitBtn svg {
+			width: 28px;
+			height: 28px;
+			display: block;
+		}
+
+		/* ── Moon page typography ──────────────────────── */
+		#moonPageContent {
+			position: relative;
+			z-index: 2;
+			max-width: 840px;
+			margin: 0 auto;
+			padding: 0 44px 120px;
+			font-family: 'Space Mono', 'Courier New', monospace;
+			color: #0a0a18;
+		}
+
+		.mp-hero {
+			padding: 80px 0 56px;
+			position: relative;
+		}
+
+		.mp-badge {
+			font-family: 'Space Mono', monospace;
+			font-size: 10px;
+			letter-spacing: 5px;
+			color: rgba(40, 40, 120, 0.5);
+			text-transform: uppercase;
+			margin-bottom: 18px;
+		}
+
+		.mp-title {
+			font-family: 'Orbitron', 'Arial Black', sans-serif;
+			font-size: clamp(64px, 12vw, 96px);
+			font-weight: 900;
+			letter-spacing: 0.08em;
+			line-height: 0.9;
+			margin: 0 0 18px;
+			background: linear-gradient(140deg, #0a0a18 0%, #2a2a60 50%, #4a4a90 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+
+		.mp-tagline {
+			font-family: 'Space Mono', monospace;
+			font-size: 13px;
+			color: rgba(40, 40, 100, 0.45);
+			letter-spacing: 4px;
+			text-transform: uppercase;
+			margin: 0 0 52px;
+		}
+
+		.mp-stats-row {
+			display: flex;
+			gap: 0;
+			flex-wrap: wrap;
+			border: 1px solid rgba(20, 20, 80, 0.12);
+			border-radius: 3px;
+			overflow: hidden;
+		}
+
+		.mp-stat {
+			flex: 1;
+			min-width: 160px;
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+			padding: 20px 24px;
+			border-right: 1px solid rgba(20, 20, 80, 0.09);
+			background: rgba(240, 242, 255, 0.6);
+		}
+
+		.mp-stat:last-child {
+			border-right: none;
+		}
+
+		.mp-stat-value {
+			font-family: 'Orbitron', monospace;
+			font-size: 18px;
+			font-weight: 700;
+			color: rgba(20, 20, 80, 0.9);
+			line-height: 1;
+		}
+
+		.mp-stat-label {
+			font-size: 9px;
+			letter-spacing: 2.5px;
+			text-transform: uppercase;
+			color: rgba(40, 40, 100, 0.45);
+		}
+
+		.mp-divider {
+			border: none;
+			border-top: 1px solid rgba(20, 20, 80, 0.1);
+			margin: 44px 0;
+		}
+
+		.mp-section-label {
+			font-size: 9px;
+			letter-spacing: 5px;
+			text-transform: uppercase;
+			color: rgba(40, 40, 120, 0.5);
+			margin-bottom: 16px;
+		}
+
+		.mp-card {
+			background: rgba(255, 255, 255, 0.7);
+			border: 1px solid rgba(20, 20, 80, 0.1);
+			border-radius: 3px;
+			padding: 28px 32px;
+			margin-bottom: 20px;
+			backdrop-filter: blur(4px);
+		}
+
+		.mp-card p {
+			font-size: 13px;
+			line-height: 1.9;
+			color: rgba(10, 10, 40, 0.72);
+			margin: 0 0 14px;
+		}
+
+		.mp-card p:last-child {
+			margin-bottom: 0;
+		}
+
+		.mp-facts-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+			gap: 12px;
+			margin-bottom: 20px;
+		}
+
+		.mp-fact {
+			background: rgba(255, 255, 255, 0.75);
+			border: 1px solid rgba(20, 20, 80, 0.1);
+			border-radius: 3px;
+			padding: 18px 20px;
+		}
+
+		.mp-fact-value {
+			font-family: 'Orbitron', monospace;
+			font-size: 15px;
+			font-weight: 600;
+			color: rgba(20, 20, 80, 0.85);
+			margin-bottom: 6px;
+			line-height: 1;
+		}
+
+		.mp-fact-label {
+			font-size: 9px;
+			letter-spacing: 2px;
+			text-transform: uppercase;
+			color: rgba(40, 40, 100, 0.45);
+		}
+
+		.mp-image-wrap {
+			position: relative;
+			margin-bottom: 20px;
+			border: 1px solid rgba(20, 20, 80, 0.1);
+			border-radius: 3px;
+			overflow: hidden;
+			background: rgba(240, 242, 255, 0.5);
+			text-align: center;
+		}
+
+		.mp-image-wrap img {
+			width: 100%;
+			display: block;
+			object-fit: cover;
+			max-width: 720px;
+			max-height: 720px;
+			margin: 0 auto
+		}
+
+		.mp-image-caption {
+			padding: 12px 18px;
+			font-size: 10px;
+			letter-spacing: 2.5px;
+			text-transform: uppercase;
+			color: rgba(40, 40, 100, 0.45);
+			border-top: 1px solid rgba(20, 20, 80, 0.09);
+		}
+
+		.mp-links {
+			list-style: none;
+			padding: 0;
+			margin: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		.mp-links li a {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			color: rgba(30, 30, 140, 0.75);
+			text-decoration: none;
+			font-size: 12px;
+			letter-spacing: 1.5px;
+			transition: color 0.2s ease, gap 0.2s ease;
+		}
+
+		.mp-links li a .link-arrow {
+			display: inline-block;
+			transition: transform 0.2s ease;
+			color: rgba(30, 30, 140, 0.4);
+		}
+
+		.mp-links li a:hover {
+			color: rgba(30, 30, 180, 1);
+			gap: 14px;
+		}
+
+		.mp-links li a:hover .link-arrow {
+			transform: translateX(4px);
+			color: rgba(30, 30, 180, 0.7);
+		}
+
+		/* Moon page fade-in: triggered by adding .fading-in to #moonPage */
+		@keyframes mp-fade-up {
+			0% {
+				opacity: 0;
+				transform: translateY(22px);
+			}
+
+			100% {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		#moonPage.fading-in #moonPageContent>* {
+			opacity: 0;
+			animation: mp-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+		}
+
+		/* Each direct child staggers by 80ms */
+		#moonPage.fading-in #moonPageContent>*:nth-child(1) {
+			animation-delay: 0.05s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(2) {
+			animation-delay: 0.13s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(3) {
+			animation-delay: 0.21s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(4) {
+			animation-delay: 0.29s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(5) {
+			animation-delay: 0.37s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(6) {
+			animation-delay: 0.45s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(7) {
+			animation-delay: 0.53s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(8) {
+			animation-delay: 0.61s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(9) {
+			animation-delay: 0.69s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(10) {
+			animation-delay: 0.77s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(11) {
+			animation-delay: 0.85s;
+		}
+
+		#moonPage.fading-in #moonPageContent>*:nth-child(12) {
+			animation-delay: 0.93s;
+		}
+
+		.mp-footer {
+			padding: 48px 0 20px;
+			text-align: center;
+			font-size: 9px;
+			letter-spacing: 4px;
+			color: rgba(20, 20, 80, 0.25);
+			text-transform: uppercase;
+		}
+
+		/* ================================================ */
+		/* SUN MENU OVERLAY                                 */
+		/* ================================================ */
+
+		#sunMenuOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 400;
+			pointer-events: none;
+			background: #ffffff;
+			opacity: 0;
+			display: flex;
+			align-items: stretch;
+		}
+
+		#sunMenuOverlay.active {
+			pointer-events: auto;
+		}
+
+		/* Left panel — nav links */
+		#sunMenuNav {
+			width: 380px;
+			flex-shrink: 0;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			padding: 60px 56px;
+			border-right: 1px solid rgba(0, 0, 0, 0.08);
+			gap: 6px;
+		}
+
+		.sun-menu-label {
+			font-family: 'Space Mono', monospace;
+			font-size: 9px;
+			letter-spacing: 5px;
+			text-transform: uppercase;
+			color: rgba(0, 0, 0, 0.28);
+			margin-bottom: 28px;
+		}
+
+		.sun-menu-item {
+			display: flex;
+			align-items: center;
+			gap: 20px;
+			padding: 18px 0;
+			border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+			cursor: pointer;
+			user-select: none;
+			transition: gap 0.25s ease;
+		}
+
+		.sun-menu-item:last-child {
+			border-bottom: none;
+		}
+
+		.sun-menu-item:hover {
+			gap: 28px;
+		}
+
+		.sun-menu-item:hover .sun-item-arrow {
+			opacity: 1;
+			transform: translateX(0);
+		}
+
+		.sun-item-dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			flex-shrink: 0;
+		}
+
+		.sun-item-body {
+			flex: 1;
+		}
+
+		.sun-item-name {
+			font-family: 'Orbitron', sans-serif;
+			font-size: 22px;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			color: #0a0a18;
+			margin-bottom: 4px;
+		}
+
+		.sun-item-sub {
+			font-family: 'Space Mono', monospace;
+			font-size: 9px;
+			letter-spacing: 3px;
+			text-transform: uppercase;
+			color: rgba(0, 0, 0, 0.35);
+		}
+
+		.sun-item-arrow {
+			font-size: 18px;
+			color: rgba(0, 0, 0, 0.25);
+			opacity: 0;
+			transform: translateX(-8px);
+			transition: opacity 0.2s ease, transform 0.25s ease;
+		}
+
+		/* Right panel — decorative solar system miniature */
+		#sunMenuRight {
+			flex: 1;
+			position: relative;
+			overflow: hidden;
+			background:
+				radial-gradient(ellipse 60% 60% at 50% 50%,
+					rgba(255, 230, 180, 0.18) 0%, transparent 70%),
+				#fafafa;
+		}
+
+		/* Fine grid on right panel */
+		#sunMenuRight::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background-image:
+				linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+				linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+			background-size: 50px 50px;
+			pointer-events: none;
+		}
+
+		#sunMenuCanvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+
+		/* Close button */
+		#sunMenuClose {
+			position: fixed;
+			top: 26px;
+			right: 30px;
+			z-index: 410;
+			width: 52px;
+			height: 52px;
+			border-radius: 50%;
+			border: 1.5px solid rgba(0, 0, 0, 0.14);
+			background: rgba(255, 255, 255, 0.9);
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			backdrop-filter: blur(8px);
+			box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+			pointer-events: none;
+			opacity: 0;
+			transition: box-shadow 0.2s ease, border-color 0.2s ease;
+		}
+
+		#sunMenuClose.visible {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		#sunMenuClose:hover {
+			box-shadow: 0 4px 24px rgba(0, 0, 0, 0.14);
+			border-color: rgba(0, 0, 0, 0.25);
+		}
+
+		#sunMenuClose svg {
+			width: 22px;
+			height: 22px;
+			display: block;
+		}
+
+		/* Staggered fade-in for menu items */
+		@keyframes sun-menu-in {
+			0% {
+				opacity: 0;
+				transform: translateX(-18px);
+			}
+
+			100% {
+				opacity: 1;
+				transform: translateX(0);
+			}
+		}
+
+		#sunMenuOverlay.entering .sun-menu-label,
+		#sunMenuOverlay.entering .sun-menu-item {
+			opacity: 0;
+			animation: sun-menu-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+		}
+
+		#sunMenuOverlay.entering .sun-menu-label {
+			animation-delay: 0.1s;
+		}
+
+		#sunMenuOverlay.entering .sun-menu-item:nth-child(2) {
+			animation-delay: 0.18s;
+		}
+
+		#sunMenuOverlay.entering .sun-menu-item:nth-child(3) {
+			animation-delay: 0.26s;
+		}
+
+		#sunMenuOverlay.entering .sun-menu-item:nth-child(4) {
+			animation-delay: 0.34s;
+		}
+
+		.mail-button {
+			background: transparent;
+			border-width: 0px;
+		}
+
+		.ep-card:has(> .mail-button) {
+			display: flex;
+  			justify-content: center;
+		}
+	</style>
+</head>
+
+<body>
+	<section id="scene">
+		<canvas id="display"></canvas>
+	</section>
+
+	<div id="focusOverlay" class="focus-overlay hidden">
+		<div id="focusGrid"></div>
+		<section id="focusCards">
+			<div class="focus-card">Draft Planet</div>
+			<div class="focus-card">Hand-Drawn & Vectorized</div>
+			<div class="focus-card">Aug 2024 - May 2026</div>
+		</section>
+	</div>
+
+	<section id="content">
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/15yev8LJ_JC6kuZ7-LNhRuC00j6cYr0bI" />
+			<div class="caption">Logo: An abstract design of the first three initials of my last name projected onto a
+				sphere.</div>
+		</div>
+		<div class="content-card">
+			<img src="https://lh3.googleusercontent.com/d/1gu73soC1HFaCJ8ZCArJCjYOXetDzfU8Z" />
+			<img src="https://lh3.googleusercontent.com/d/1tu_eaCM_1p3knKHI6agbW_nhMmykIvzo" />
+			<div class="caption">Final Project: Drawing R2D2 as a demostration of the skills learned.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1eK6UHIKTv1lmEZfLPevixBcyesOnnDw5" />
+			<div class="caption">School Sports Logo: Mechanical Reaper with layers compatible with a laser cutter.</div>
+		</div>
+
+
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1-B9DeiQI1e8QPkeVfZaUl6EtaR8za0nH" />
+			<div class="caption">An arc & spline exercise.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1N1A7ViRxXJPQEtfQfXVQqPfupXY0gTHy" />
+			<div class="caption">A challenging multi-view project requiring many xlines.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1q8_CuzRS-j6ms5f4S9BmIL7n7eJPRKIG" />
+			<div class="caption">A fillet & chamfer exercise.</div>
+		</div>
+
+
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1TwN3Y4gXAjrg2IoCK4ZZ2AbOdup8Wz0I" />
+			<div class="caption">A multi-view drawing that heavily relies on xlines.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1y16LBwRUs9zR1FLZUkVLBMwrq2vwUZxC" />
+			<div class="caption">A prototype sprocket I made for a conveyor belt.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1hDL072qGKdnSmn9_zIttxBdiJF8KfuBk" />
+			<div class="caption">A polar array exercise.</div>
+		</div>
+
+
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1RrIrZGsIsJ24bIJkwu8owQj8YT5IsN9-" />
+			<div class="caption">A text list exercise.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1Oaotr4Q8YIL2WeeDF8E0fuxvbh_UdugA" />
+			<div class="caption">A text symbol exercise.</div>
+		</div>
+		<div class="content-card">
+			<img src="https://lh3.googleusercontent.com/d/1ZftsUSD3wAmtl62a83hovoEcwbSb9H6k" />
+			<img src="https://lh3.googleusercontent.com/d/1zOMCT3t2xyCIXEAw-FzeiiyZ0dN3Htr1" />
+			<div class="caption">A text font/orientaion exercise.</div>
+		</div>
+
+
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1rD_RbpeLUF369Pq_TK-NS_q70UNm4qgZ" />
+			<div class="caption">Practice use of multiview drawings.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1aYD09h9wI85JAcwq2riYzs9UyGUQ1W16" />
+			<div class="caption">A layer exercise demonstrating the use of different linetypes for architectural
+				drawings.</div>
+		</div>
+		<div class="content-card"><img src="https://lh3.googleusercontent.com/d/1aeoyVq_6SbmLsH8OZxjZb2AFmW3_Gf3p" />
+			<div class="caption">A rectangular array exercise.</div>
+		</div>
+	</section>
+
+	<!-- ============================================ -->
+	<!-- EARTH FOCUS OVERLAY                          -->
+	<!-- ============================================ -->
+	<div id="earthFocusOverlay" class="hidden">
+
+		<!-- Sweeper canvas: the actual Earth sprite is drawn here during the sweep -->
+		<canvas id="earthSweeperCanvas"></canvas>
+
+		<!-- Full-screen blue info page -->
+		<div id="earthPage">
+			<!-- Light-to-dark dim overlay; animation triggered by JS after sweep -->
+			<div id="earthPageGlow"></div>
+			<div id="earthPageContent">
+				<div class="ep-hero">
+					<h1 class="ep-title">JACOB OSBOURNE</h1>
+					<p class="ep-tagline">Bio</p>
+				</div>
+
+				<hr class="ep-divider">
+
+				<!-- Image -->
+				<div class="ep-image-wrap">
+					<img src=""
+						alt="An Image of me ..." loading="lazy">
+					<div class="ep-image-caption">An Image of me ...</div>
+				</div>
+
+				<hr class="ep-divider">
+
+				<!-- Overview -->
+				<p class="ep-section-label">// Overview</p>
+				<div class="ep-card">
+					<p>
+						I am a dedicated and well-rounded problem solver with a passion for discovering satisfying solutions to complex challenges. My curiosity drives me to understand the mechanisms behind technological advancements, which I view as a unique form of intellectual exploration, akin to studying the history and evolution of inventions that have shaped modern society. Through my academic and professional pursuits, I have developed a strong foundation in engineering principles and robotics. I am committed to advancing the integration of robotics in conventional settings, aiming to contribute to innovative applications that enhance everyday life. My goal is to be at the forefront of this evolving field, promoting collaboration and continuous learning to drive progress and positive change.
+					</p>
+				</div>
+
+				<hr class="ep-divider">
+
+				<!-- Key facts -->
+				<p class="ep-section-label">//My Hobbies</p>
+				<div class="ep-facts-grid">
+					<div class="ep-fact">
+						<div class="ep-fact-value">Creating Things</div>
+					</div>
+					<div class="ep-fact">
+						<div class="ep-fact-value">Scraping Old Appliances</div>
+					</div>
+					<div class="ep-fact">
+						<div class="ep-fact-value">Running</div>
+					</div>
+					<div class="ep-fact">
+						<div class="ep-fact-value">Baking</div>
+					</div>
+				</div>
+
+				<hr class="ep-divider">
+
+				<!-- Links -->
+				<p class="ep-section-label">// Contact Me!</p>
+				<div class="ep-card">
+					<button class="mail-button" type="button" onclick="copyEmailClipboard()">
+						<img src="https://lh3.googleusercontent.com/d/1AsPslx7LF4FlUz0TGE9MuSbvve0RjrwX" alt="email_ico" width="55" height="25"/>
+					</button>
+				</div>
+
+				<div class="ep-footer">
+					Made by Jacob Osbourne
+				</div>
+
+			</div>
+		</div>
+
+		<!-- Exit button — positioned fixed, outside scroll container -->
+		<button id="earthExitBtn" aria-label="Return to orbit">
+			<!-- Orbital return icon -->
+			<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+				<!-- Outer ring -->
+				<circle cx="24" cy="24" r="21.5" stroke="rgba(0,180,255,0.3)" stroke-width="1" />
+				<!-- Orbital arc (counter-clockwise arc suggesting return) -->
+				<path d="M 32 14 A 12 12 0 1 0 36 24" stroke="rgba(0,220,255,0.85)" stroke-width="2.2"
+					stroke-linecap="round" />
+				<!-- Arrow head on arc end -->
+				<polyline points="36,24 40,20 36,16" stroke="rgba(0,220,255,0.85)" stroke-width="2.2"
+					stroke-linecap="round" stroke-linejoin="round" />
+				<!-- Center dot -->
+				<circle cx="24" cy="24" r="2" fill="rgba(0,220,255,0.7)" />
+			</svg>
+		</button>
+
+	</div>
+
+
+	<!-- ============================================ -->
+	<!-- MOON FOCUS OVERLAY                           -->
+	<!-- ============================================ -->
+	<div id="moonFocusOverlay" class="hidden">
+
+		<!-- Whiteout: brightens page elements to white on exit -->
+		<div id="moonPageWhiteout"></div>
+
+		<!-- Moon info page -->
+		<div id="moonPage">
+			<div id="moonPageContent">
+
+				<!-- Hero -->
+				<div class="mp-hero">
+					<h1 class="mp-title">ACADEMICS</h1>
+					<p class="mp-tagline">Technology & Engineering</p>
+				</div>
+
+				<hr class="mp-divider">
+
+				<!-- Image -->
+				<p class="mp-section-label">// Professor</p>
+				<div class="mp-image-wrap">
+					<img src="https://media.licdn.com/dms/image/v2/D5603AQF0BwEwRN0reg/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1713915882647?e=1780531200&v=beta&t=rqHxpO4CAq6Ffd0ZoAUfwcUNuRM0GbXwdXy-IT6mkHE"
+						alt="An Image of my Professor" loading="lazy">
+					<div class="mp-image-caption">Mr. Kampf</div>
+				</div>
+
+				<!-- Links -->
+				<div class="mp-card">
+					<a href="https://my.visme.co/view/ojyj4689-technology-engineering-phs#s1" target="_blank" rel="noopener">
+						<span class="link-arrow">→</span> Learn More
+					</a>
+				</div>
+
+				<hr class="mp-divider">
+
+				<!-- Overview -->
+				<p class="mp-section-label">// AutoCAD</p>
+				<div class="mp-card">
+					<p>
+						This class introduces CAD or computer aided drafting using AutoCAD to set up drawings and add lines, circles, arcs, other shapes, geometric constructions, and text. Students use display and editing techniques to obtain information about their drawings and work with drawing files. Mr. Kampf, the professor of this class, teaches college level skills, allowing this class to be a Waubonsee Dual Credit Course.
+					</p>
+				</div>
+
+				<br/>
+
+				<!-- Links -->
+				<div class="mp-card">
+					<a href="https://www.waubonsee.edu/programs-courses/programs-subject/industry-manufacturing-and-transportation/computer-aided-design-and-drafting" target="_blank" rel="noopener">
+						<span class="link-arrow">→</span> Waubonsee Dual Credit Program
+					</a>
+				</div>
+
+				<div class="mp-footer">Made by Jacob Osbourne</div>
+
+			</div>
+		</div>
+
+		<!-- Exit button -->
+		<button id="moonExitBtn" aria-label="Return to orbit">
+			<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+				<circle cx="24" cy="24" r="21.5" stroke="rgba(20,20,80,0.18)" stroke-width="1" />
+				<path d="M 32 14 A 12 12 0 1 0 36 24" stroke="rgba(20,20,100,0.75)" stroke-width="2.2"
+					stroke-linecap="round" />
+				<polyline points="36,24 40,20 36,16" stroke="rgba(20,20,100,0.75)" stroke-width="2.2"
+					stroke-linecap="round" stroke-linejoin="round" />
+				<circle cx="24" cy="24" r="2" fill="rgba(20,20,100,0.6)" />
+			</svg>
+		</button>
+
+	</div>
+
+
+	<!-- ============================================ -->
+	<!-- SUN MENU OVERLAY                             -->
+	<!-- ============================================ -->
+	<div id="sunMenuOverlay">
+
+		<!-- Left: navigation -->
+		<nav id="sunMenuNav">
+			<div class="sun-menu-label">// Solar System · Navigation</div>
+
+			<div class="sun-menu-item" data-target="earth">
+				<div class="sun-item-dot" style="background:#4ea0f0;box-shadow:0 0 8px rgba(78,160,240,0.5);"></div>
+				<div class="sun-item-body">
+					<div class="sun-item-name">EARTH</div>
+					<div class="sun-item-sub">About Me</div>
+				</div>
+				<span class="sun-item-arrow">→</span>
+			</div>
+
+			<div class="sun-menu-item" data-target="moon">
+				<div class="sun-item-dot" style="background:#aaa;box-shadow:0 0 8px rgba(170,170,170,0.4);"></div>
+				<div class="sun-item-body">
+					<div class="sun-item-name">MOON</div>
+					<div class="sun-item-sub">Academics</div>
+				</div>
+				<span class="sun-item-arrow">→</span>
+			</div>
+
+			<div class="sun-menu-item" data-target="draft">
+				<div class="sun-item-dot" style="background:#555;box-shadow:0 0 8px rgba(80,80,80,0.4);"></div>
+				<div class="sun-item-body">
+					<div class="sun-item-name">DRAFT</div>
+					<div class="sun-item-sub">Cad & Drafting</div>
+				</div>
+				<span class="sun-item-arrow">→</span>
+			</div>
+		</nav>
+
+		<!-- Right: live mini solar system canvas -->
+		<div id="sunMenuRight">
+			<canvas id="sunMenuCanvas"></canvas>
+		</div>
+
+	</div>
+
+	<!-- Sun menu close button (sits above overlay) -->
+	<button id="sunMenuClose" aria-label="Close menu">
+		<svg viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="2" stroke-linecap="round">
+			<line x1="18" y1="6" x2="6" y2="18" />
+			<line x1="6" y1="6" x2="18" y2="18" />
+		</svg>
+	</button>
+
+
+	<script>
+		const canvas = document.getElementById("display");
+		const ctx = canvas.getContext("2d");
+
+		const focusOverlay = document.getElementById("focusOverlay");
+		const focusGrid = document.getElementById("focusGrid");
+		const focusCards = document.getElementById("focusCards");
+
+		const imageLinks = [
+			"https://ik.imagekit.io/txcwlgotd/sun_spriteSheet.svg",
+			"https://ik.imagekit.io/txcwlgotd/earth_spriteSheet.svg",
+			"https://ik.imagekit.io/txcwlgotd/moon_spriteSheet.svg",
+			"https://ik.imagekit.io/txcwlgotd/draft_spriteSheet.svg",
+		];
+
+		const images = imageLinks.map((src) => {
+			const img = new Image();
+			img.crossOrigin = "anonymous";
+			img.src = src;
+			return img;
+		});
+
+		const waitForImage = (img) =>
+			img.complete
+				? Promise.resolve()
+				: new Promise((resolve) => {
+					img.onload = resolve;
+					img.onerror = resolve;
+				});
+
+		const mouse = { x: -9999, y: -9999 };
+
+		window.addEventListener("mousemove", (e) => {
+			mouse.x = e.clientX;
+			mouse.y = e.clientY;
+		});
+
+		window.addEventListener("mouseleave", () => {
+			mouse.x = -9999;
+			mouse.y = -9999;
+		});
+
+		let logicalW = 0;
+		let logicalH = 0;
+		let lastNow = 0;
+		let orbitTime = 0;
+
+		let starCanvas = document.createElement("canvas");
+		let starCtx = starCanvas.getContext("2d");
+		let staticStars = [];
+		let twinkleStars = [];
+
+		const camera = {
+			x: window.innerWidth / 2,
+			y: window.innerHeight / 2,
+			zoom: 1,
+		};
+
+		const scene = {
+			paused: false,
+			focusBody: null,
+			transition: null,
+			exitFn: null,
+		};
+
+		const worldPositions = {
+			sun: { x: 0, y: 0 },
+			earth: { x: 0, y: 0 },
+			moon: { x: 0, y: 0 },
+			draft: { x: 0, y: 0 },
+		};
+
+		function copyEmailClipboard() {
+			let email = "josbourne2021086@plano88.org"
+
+			navigator.clipboard.writeText(email)
+				.then(() => {
+					alert("Email Copied!");
+				})
+				.catch(err => {
+					console.error("Failed to copy: ", err);
+				});
+		}
+
+		function lerp(a, b, t) {
+			return a + (b - a) * t;
+		}
+
+		// Logarithmic zoom interpolation — each step covers an equal zoom RATIO,
+		// not an equal zoom delta. lerp(600,1,t) is useless; lerpLog(600,1,t) is smooth.
+		function lerpLog(a, b, t) {
+			return Math.exp(lerp(Math.log(a), Math.log(b), t));
+		}
+
+		function easeInOutCubic(t) {
+			return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+		}
+
+		function easeOutExpo(t) {
+			return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+		}
+
+		function normalize(x, y) {
+			const len = Math.hypot(x, y) || 1;
+			return { x: x / len, y: y / len };
+		}
+
+		function pointInBody(mx, my, x, y, radius) {
+			const dx = mx - x;
+			const dy = my - y;
+			return dx * dx + dy * dy <= radius * radius;
+		}
+
+		function screenFromWorld(x, y) {
+			return {
+				x: (x - camera.x) * camera.zoom + logicalW / 2,
+				y: (y - camera.y) * camera.zoom + logicalH / 2,
+			};
+		}
+
+		function screenToWorld(x, y) {
+			return {
+				x: (x - logicalW / 2) / camera.zoom + camera.x,
+				y: (y - logicalH / 2) / camera.zoom + camera.y,
+			};
+		}
+
+		class SpriteSheet {
+			constructor(frameWidth, frameHeight, frames, image) {
+				this.frameWidth = frameWidth;
+				this.frameHeight = frameHeight;
+				this.frames = frames;
+				this.image = image;
+				this.frame = 0;
+			}
+
+			update(speed) {
+				this.frame = (this.frame + speed) % this.frames;
+			}
+
+			draw(x, y, scale) {
+				const w = this.frameWidth * scale;
+				const h = this.frameHeight * scale;
+
+				ctx.drawImage(
+					this.image,
+					Math.floor(this.frame) * this.frameWidth,
+					0,
+					this.frameWidth,
+					this.frameHeight,
+					x - w / 2,
+					y - h / 2,
+					w,
+					h
+				);
+			}
+		}
+
+		class OrbitBody {
+			constructor({ sprite, orbitX, orbitY, speed, phase = 0, scale, animationSpeed, glowRadius, glowColor }) {
+				this.sprite = sprite;
+				this.orbitX = orbitX;
+				this.orbitY = orbitY;
+				this.speed = speed;
+				this.phase = phase;
+				this.scale = scale;
+				this.animationSpeed = animationSpeed;
+				this.glowRadius = glowRadius;
+				this.glowColor = glowColor;
+			}
+		}
+
+		function resizeCanvas() {
+			logicalW = window.innerWidth;
+			logicalH = window.innerHeight;
+			canvas.width = logicalW;
+			canvas.height = logicalH;
+			buildStars();
+		}
+
+		function buildStars() {
+			starCanvas.width = logicalW;
+			starCanvas.height = logicalH;
+			starCtx = starCanvas.getContext("2d");
+
+			staticStars = [];
+			twinkleStars = [];
+
+			const staticCount = Math.max(250, Math.floor((logicalW * logicalH) / 5000));
+			const twinkleCount = Math.max(60, Math.floor((logicalW * logicalH) / 12000));
+
+			for (let i = 0; i < staticCount; i++) {
+				staticStars.push({
+					x: Math.random() * logicalW,
+					y: Math.random() * logicalH,
+					r: Math.random() * 1.5 + 0.2,
+					a: Math.random() * 0.5 + 0.15,
+				});
+			}
+
+			for (let i = 0; i < twinkleCount; i++) {
+				twinkleStars.push({
+					x: Math.random() * logicalW,
+					y: Math.random() * logicalH,
+					r: Math.random() * 1.8 + 0.4,
+					base: Math.random() * 0.45 + 0.2,
+					amp: Math.random() * 0.35 + 0.1,
+					phase: Math.random() * Math.PI * 2,
+					speed: Math.random() * 0.0015 + 0.0004,
+				});
+			}
+
+			for (const s of staticStars) {
+				starCtx.beginPath();
+				starCtx.fillStyle = `rgba(255,255,255,${s.a})`;
+				starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+				starCtx.fill();
+			}
+		}
+
+		function drawStars(now) {
+			ctx.drawImage(starCanvas, 0, 0);
+			for (const s of twinkleStars) {
+				const alpha = s.base + Math.sin(now * s.speed + s.phase) * s.amp;
+				ctx.beginPath();
+				ctx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, alpha))})`;
+				ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+				ctx.fill();
+			}
+		}
+
+		function drawOrbit(cx, cy, rx, ry) {
+			ctx.beginPath();
+			ctx.strokeStyle = "rgba(255,255,255,0.08)";
+			ctx.lineWidth = 1;
+			ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+			ctx.stroke();
+		}
+
+		function drawRotatedOrbit(cx, cy, rx, ry, rotation) {
+			ctx.save();
+			ctx.translate(cx, cy);
+			ctx.rotate(rotation);
+			ctx.beginPath();
+			ctx.strokeStyle = "rgba(255,255,255,0.08)";
+			ctx.lineWidth = 1;
+			ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.restore();
+		}
+
+		function drawGlow(x, y, bodyRadius, glowRadius, color, intensity = 1) {
+			const inner = bodyRadius;
+			const outer = bodyRadius + glowRadius * intensity;
+			const g = ctx.createRadialGradient(x, y, inner, x, y, outer);
+			g.addColorStop(0, color);
+			g.addColorStop(1, "transparent");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(x, y, outer, 0, Math.PI * 2);
+			ctx.fill();
+		}
+
+		function drawVector(x, y, vx, vy, length, color) {
+			const ex = x + vx * length;
+			const ey = y + vy * length;
+			const angle = Math.atan2(vy, vx);
+			const size = 20;
+
+			ctx.beginPath();
+			ctx.moveTo(x, y);
+			ctx.lineTo(ex - Math.cos(angle) * 8, ey - Math.sin(angle) * 8);
+			ctx.strokeStyle = color;
+			ctx.lineWidth = 5;
+			ctx.shadowBlur = 12;
+			ctx.shadowColor = color;
+			ctx.stroke();
+			ctx.shadowBlur = 0;
+
+			ctx.beginPath();
+			ctx.moveTo(ex, ey);
+			ctx.lineTo(ex - Math.cos(angle - 0.4) * size, ey - Math.sin(angle - 0.4) * size);
+			ctx.lineTo(ex - Math.cos(angle + 0.4) * size, ey - Math.sin(angle + 0.4) * size);
+			ctx.closePath();
+			ctx.fillStyle = color;
+			ctx.fill();
+		}
+
+		function animateOverlayGrid(opening = true, onDone = () => { }) {
+			const content = document.getElementById("content");
+
+			focusOverlay.classList.remove("hidden");
+			focusOverlay.style.top = `${content.scrollTop}px`;
+			focusOverlay.style.left = "0";
+			focusOverlay.style.width = "100%";
+			focusOverlay.style.height = `${content.scrollHeight}px`;
+
+			const start = performance.now();
+			const duration = 900;
+
+			function step(now) {
+				const t = Math.min((now - start) / duration, 1);
+				const e = easeInOutCubic(t);
+				const p = opening ? e : 1 - e;
+
+				focusGrid.style.opacity = String(p);
+				focusGrid.style.transform = `scale(${lerp(0.18, 1, p)})`;
+
+				focusCards.style.opacity = String(Math.max(0, (p - 0.25) * 1.4));
+				focusCards.style.transform = `translateY(${(1 - p) * 36}px)`;
+
+				if (t < 1) {
+					requestAnimationFrame(step);
+				} else {
+					if (!opening) focusOverlay.classList.add("hidden");
+					onDone();
+				}
+			}
+
+			requestAnimationFrame(step);
+		}
+
+		function animateGrid(
+			opening = true,
+			onDone = () => { }
+		) {
+
+			focusOverlay.classList.remove(
+				"hidden"
+			);
+
+			const start =
+				performance.now();
+
+			const duration = 1400;
+
+			function step(now) {
+
+				const t = Math.min(
+					(now - start) / duration,
+					1
+				);
+
+				const e =
+					easeInOutCubic(t);
+
+				const p =
+					opening ? e : 1 - e;
+
+				// GRID ALWAYS ANIMATES
+
+				focusGrid.style.opacity = p;
+
+				focusGrid.style.transform =
+					`scale(${lerp(0.15, 1, p)})`;
+
+				// CARDS ONLY EXIST DURING OPEN
+
+				if (opening) {
+
+					focusCards.style.display =
+						"flex";
+
+					focusCards.style.opacity =
+						Math.max(
+							0,
+							p - 0.35
+						) * 1.6;
+
+					focusCards.style.transform =
+						`translateY(${(1 - p) * 40
+						}px)`;
+
+				} else {
+
+					// HARD REMOVE
+					// prevents ghosting
+					// during reverse animation
+
+					focusCards.style.opacity = 0;
+
+					focusCards.style.display =
+						"none";
+				}
+
+				if (t < 1) {
+
+					requestAnimationFrame(
+						step
+					);
+
+				} else {
+
+					if (!opening) {
+
+						focusOverlay.classList.add(
+							"hidden"
+						);
+
+					}
+
+					focusCards.style.display =
+						"flex";
+
+					onDone();
+				}
+			}
+
+			requestAnimationFrame(step);
+		}
+
+		function focusOnBody(body, targetPosFn, onEnter = () => { }, onExit = () => { }, options = {}) {
+			if (scene.exitFn) return scene.exitFn;
+
+			const duration = options.duration ?? 1200;
+			const focusZoom = options.zoom ?? 6;
+			const targetFrame = options.targetFrame ?? Math.floor(body.sprite.frame);
+			const exitFrame = options.exitFrame ?? 0;
+			const pan = options.pan ?? { x: 40, y: -80 };
+			const worldTarget = targetPosFn();
+
+			const restoreCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+
+			scene.paused = true;
+			scene.focusBody = body;
+			focusOverlay.classList.remove("hidden");
+
+			scene.transition = {
+				mode: "in",
+				start: performance.now(),
+				duration,
+				fromCam: { ...restoreCam },
+				toCam: {
+					x: worldTarget.x - pan.x / focusZoom,
+					y: worldTarget.y - pan.y / focusZoom,
+					zoom: focusZoom,
+				},
+				worldTarget,
+				frameFrom: body.sprite.frame,
+				frameTo: targetFrame,
+				done: () => {
+					body.sprite.frame = targetFrame;
+
+					document
+						.getElementById("content")
+						.classList.add("active");
+
+					animateGrid(true);
+					onEnter();
+				},
+			};
+
+			scene.exitFn = () => {
+				onExit();
+				animateOverlayGrid(false, () => {
+					scene.transition = {
+						mode: "out",
+						start: performance.now(),
+						duration,
+						fromCam: { x: camera.x, y: camera.y, zoom: camera.zoom },
+						toCam: { ...restoreCam },
+						worldTarget,
+						frameFrom: body.sprite.frame,
+						frameTo: exitFrame,
+						done: () => {
+							scene.paused = false;
+							scene.focusBody = null;
+							scene.transition = null;
+							scene.exitFn = null;
+
+							document
+								.getElementById("content")
+								.classList.remove("active");
+						},
+					};
+				});
+			};
+
+			return scene.exitFn;
+		}
+
+		function createScene() {
+			const sunSprite = new SpriteSheet(1000, 1000, 180, images[0]);
+			const earthSprite = new SpriteSheet(1000, 1000, 180, images[1]);
+			const moonSprite = new SpriteSheet(1000, 1000, 180, images[2]);
+			const draftSprite = new SpriteSheet(1024, 1024, 180, images[3]);
+
+			return {
+				sun: {
+					sprite: sunSprite,
+					scale: 0.28,
+					glowRadius: 120,
+					glowColor: "rgba(255, 164, 18, 1)",
+					animationSpeed: 0.6,
+				},
+				earth: new OrbitBody({
+					sprite: earthSprite,
+					orbitX: 0,
+					orbitY: 0,
+					speed: 0.0002,
+					phase: 0.3,
+					scale: 0.12,
+					animationSpeed: 0.25,
+					glowRadius: 25,
+					glowColor: "rgba(90,160,255,1)",
+				}),
+				moon: new OrbitBody({
+					sprite: moonSprite,
+					orbitX: 0,
+					orbitY: 0,
+					speed: 0.0004,
+					phase: 1.8,
+					scale: 0.05,
+					animationSpeed: 0.2,
+					glowRadius: 5,
+					glowColor: "rgba(150,150,150,0.6)",
+				}),
+				draft: new OrbitBody({
+					sprite: draftSprite,
+					orbitX: 0,
+					orbitY: 0,
+					speed: -0.00025,
+					phase: 2.4,
+					scale: 0.08,
+					animationSpeed: 0.7,
+					glowRadius: 25,
+					glowColor: "rgba(60,60,60,1)",
+				}),
+			};
+		}
+
+		Promise.all(images.map(waitForImage)).then(() => {
+			const system = createScene();
+
+			function layoutOrbits() {
+				const base = Math.min(logicalW, logicalH);
+				system.earth.orbitX = base * 0.6;
+				system.earth.orbitY = base * 0.1;
+				system.draft.orbitX = base * 0.68;
+				system.draft.orbitY = base * 0.15;
+				system.moon.orbitX = 100;
+				system.moon.orbitY = 38;
+			}
+
+			layoutOrbits();
+
+			window.addEventListener("resize", () => {
+				resizeCanvas();
+				layoutOrbits();
+			});
+
+			resizeCanvas();
+			layoutOrbits();
+
+			// ============================================
+			// PRE-FOCUS CLEAR ANIMATION
+			// Slides Earth or Draft out from behind the sun
+			// before the focus animation begins.
+			// ============================================
+
+			let preClearAnim = { active: false };
+
+			// World position of a body at a given orbit angle.
+			function bodyPosAtAngle(angle, orbitX, orbitY, cx, cy, rotation) {
+				if (!rotation) {
+					return { x: cx + Math.cos(angle) * orbitX, y: cy + Math.sin(angle) * orbitY };
+				}
+				const ex = Math.cos(angle) * orbitX, ey = Math.sin(angle) * orbitY;
+				return {
+					x: cx + ex * Math.cos(rotation) - ey * Math.sin(rotation),
+					y: cy + ex * Math.sin(rotation) + ey * Math.cos(rotation),
+				};
+			}
+
+			// A body is "behind" the sun when its sprite overlaps the sun sprite
+			// AND it has a lower world-Y (drawn first → rendered underneath).
+			function isBehindSun(bodyPos, sunPos, sunR, bodyR) {
+				return Math.hypot(bodyPos.x - sunPos.x, bodyPos.y - sunPos.y) < sunR + bodyR
+					&& bodyPos.y <= sunPos.y;
+			}
+
+			// Scan ±1° at a time; return the smallest phase delta that clears the sun.
+			function findClearDelta(currentAngle, orbitX, orbitY, cx, cy, rotation, sunPos, sunR, bodyR) {
+				const step = Math.PI / 180;
+				for (let i = 1; i <= 360; i++) {
+					if (!isBehindSun(bodyPosAtAngle(currentAngle + i * step, orbitX, orbitY, cx, cy, rotation), sunPos, sunR, bodyR)) return i * step;
+					if (!isBehindSun(bodyPosAtAngle(currentAngle - i * step, orbitX, orbitY, cx, cy, rotation), sunPos, sunR, bodyR)) return -i * step;
+				}
+				return 0;
+			}
+
+			// Check if body is behind sun; if so, animate it clear then call onReady.
+			// phaseSetter(v) sets the phase; phaseSetter() reads the current phase.
+			function clearThenFocus(currentAngle, orbitX, orbitY, cx, cy, rotation, phaseSetter, bodyR, onReady) {
+				const sunPos = { x: cx, y: cy };
+				const sunR = system.sun.sprite.frameWidth * system.sun.scale * 0.5;
+				const curPos = bodyPosAtAngle(currentAngle, orbitX, orbitY, cx, cy, rotation);
+
+				if (!isBehindSun(curPos, sunPos, sunR, bodyR)) {
+					onReady(); return;
+				}
+
+				const delta = findClearDelta(currentAngle, orbitX, orbitY, cx, cy, rotation, sunPos, sunR, bodyR);
+				const fromPhase = phaseSetter();
+				preClearAnim = {
+					active: true,
+					start: performance.now(),
+					duration: Math.max(400, Math.min(1200, Math.abs(delta) / (Math.PI / 180) * 6)),
+					from: fromPhase,
+					to: fromPhase + delta,
+					setter: v => phaseSetter(v),
+					onDone: onReady,
+				};
+			}
+
+
+			// ============================================
+			// EARTH FOCUS SYSTEM
+			// ============================================
+
+			let earthFocusActive = false;
+			let earthSweepRaf = null;
+
+			const earthOverlay = document.getElementById("earthFocusOverlay");
+			const earthSweeperCanvas = document.getElementById("earthSweeperCanvas");
+			const earthPage = document.getElementById("earthPage");
+			const earthExitBtn = document.getElementById("earthExitBtn");
+
+			earthExitBtn.addEventListener("click", () => {
+				exitEarthFocus();
+			});
+
+			function focusOnEarth() {
+				if (scene.exitFn || earthFocusActive) return;
+
+				earthFocusActive = true;
+				scene.paused = true;
+				scene.exitFn = () => { }; // block clicks during clear anim
+
+				const cx = logicalW / 2, cy = logicalH / 2;
+				const earthBodyR = system.earth.sprite.frameWidth * system.earth.scale * 0.5;
+				const currentAngle = system.earth.phase + orbitTime * system.earth.speed;
+
+				function doEarthFocus() {
+					// Re-snapshot position after any pre-clear slide
+					const restoreCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+					const earthPos = { ...worldPositions.earth };
+
+					scene.transition = {
+						mode: "earthZoomIn",
+						start: performance.now(),
+						duration: 950,
+						fromCam: { x: camera.x, y: camera.y, zoom: camera.zoom },
+						toCam: { x: earthPos.x - 30, y: earthPos.y, zoom: 3.2 },
+						frameFrom: system.earth.sprite.frame,
+						frameTo: system.earth.sprite.frame,
+						done: () => startEarthSweep(restoreCam),
+					};
+
+					scene.exitFn = () => { }; // handled by exitEarthFocus button
+				}
+
+				clearThenFocus(
+					currentAngle,
+					system.earth.orbitX, system.earth.orbitY,
+					cx, cy, 0,
+					v => { if (v === undefined) return system.earth.phase; system.earth.phase = v; },
+					earthBodyR,
+					doEarthFocus
+				);
+			}
+
+
+			function startEarthSweep(restoreCam) {
+				// Reset page state
+				earthPage.style.opacity = "1";
+				earthPage.classList.remove("interactive");
+				earthPage.style.clipPath = "inset(0 100% 0 0)";
+				earthExitBtn.classList.remove("visible");
+				earthOverlay.classList.remove("hidden");
+
+				// Size the sprite: fill ~130% of viewport height so it dominates
+				const spriteSize = logicalH * 1.3;
+				const halfSprite = spriteSize / 2;
+
+				// Sweep: center travels from -halfSprite (fully off-left)
+				// to logicalW + halfSprite (fully off-right)
+				const sweepFrom = -halfSprite;
+				const sweepTo = logicalW + halfSprite;
+
+				// The page reveal tracks the sprite's leading (right) edge.
+				// right edge = cx + halfSprite; as that moves 0 → logicalW
+				// revealPct goes 0% → 100%.
+				const revealStart = 0;         // right edge x when reveal = 0%
+				const revealEnd = logicalW;  // right edge x when reveal = 100%
+
+				// Set up the overlay canvas
+				const swCanvas = document.getElementById("earthSweeperCanvas");
+				swCanvas.width = logicalW;
+				swCanvas.height = logicalH;
+				swCanvas.style.display = "block";
+				const swCtx = swCanvas.getContext("2d");
+
+				// Fire the light-to-dark dim immediately — no delay.
+				// Glow sits at z-index 220, above the page content, so it
+				// tints the very first pixel of revealed content right away.
+				const glow = document.getElementById("earthPageGlow");
+				glow.style.animation = "none";
+				glow.offsetHeight;   // reflow flush
+				glow.style.animation = "ep-dim 4s cubic-bezier(0.4, 0, 0.8, 1) forwards";
+
+				const fw = system.earth.sprite.frameWidth;
+				const fh = system.earth.sprite.frameHeight;
+
+				const duration = 1700;
+				const start = performance.now();
+
+				function step(now) {
+					const t = Math.min((now - start) / duration, 1);
+					const e = easeInOutCubic(t);
+
+					// Centre-x of the sprite in screen-space
+					const cx = lerp(sweepFrom, sweepTo, e);
+					const cy = logicalH / 2;
+
+					// Advance Earth's sprite animation
+					system.earth.sprite.frame =
+						(system.earth.sprite.frame + system.earth.animationSpeed) % system.earth.sprite.frames;
+
+					// ── Draw on the overlay canvas ──────────────────────────
+					swCtx.clearRect(0, 0, logicalW, logicalH);
+
+					// Atmosphere halo (drawn before the sprite so it sits behind)
+					const haloR = halfSprite * 1.18;
+					const halo = swCtx.createRadialGradient(cx, cy, halfSprite * 0.96, cx, cy, haloR);
+					halo.addColorStop(0, "rgba(80,180,255,0.22)");
+					halo.addColorStop(0.5, "rgba(40,120,255,0.09)");
+					halo.addColorStop(1, "rgba(0,0,0,0)");
+					swCtx.fillStyle = halo;
+					swCtx.beginPath();
+					swCtx.arc(cx, cy, haloR, 0, Math.PI * 2);
+					swCtx.fill();
+
+					// Clip to a circle so the rectangular sprite frame is masked
+					swCtx.save();
+					swCtx.beginPath();
+					swCtx.arc(cx, cy, halfSprite, 0, Math.PI * 2);
+					swCtx.clip();
+
+					// Draw the live sprite frame
+					swCtx.drawImage(
+						system.earth.sprite.image,
+						Math.floor(system.earth.sprite.frame) * fw, 0, fw, fh,
+						cx - halfSprite, cy - halfSprite, spriteSize, spriteSize
+					);
+
+					swCtx.restore();
+
+					// ── Reveal the info page behind the sprite ──────────────
+					// trailing edge of the sprite = cx - halfSprite
+					// clip hides everything to the right of that point
+					const rightEdge = cx + halfSprite;
+					const revealPct = Math.max(0, Math.min(100,
+						(rightEdge - revealStart) / (revealEnd - revealStart) * 100
+					));
+					earthPage.style.clipPath =
+						`inset(0 ${(100 - revealPct).toFixed(2)}% 0 0)`;
+
+					if (t < 1) {
+						earthSweepRaf = requestAnimationFrame(step);
+					} else {
+						// Sweep complete
+						earthPage.style.clipPath = "none";
+						swCanvas.style.display = "none";
+						swCtx.clearRect(0, 0, logicalW, logicalH);
+						earthPage.classList.add("interactive");
+						earthExitBtn.classList.add("visible");
+					}
+				}
+
+				earthSweepRaf = requestAnimationFrame(step);
+			}
+
+			function exitEarthFocus() {
+				if (!earthFocusActive) return;
+
+				earthExitBtn.classList.remove("visible");
+				earthPage.classList.remove("interactive");
+
+				const frozenEarth = { ...worldPositions.earth };
+
+				// Instantly snap camera to 600x on Earth — completely hidden
+				// while the page is still opaque, so no visible jump occurs.
+				camera.x = frozenEarth.x;
+				camera.y = frozenEarth.y;
+				camera.zoom = 600;
+				scene.transition = null;
+
+				// Fade the page out (480ms). Canvas underneath is already at
+				// 600x but hidden. No zoom-in occurs.
+				earthPage.style.transition = "opacity 0.48s ease";
+				earthPage.style.opacity = "0";
+
+				setTimeout(() => {
+					// Page fully faded; hide overlay elements, reset for re-entry
+					earthPage.style.transition = "";
+					earthPage.style.opacity = "1";
+					earthOverlay.classList.add("hidden");
+					earthSweeperCanvas.style.display = "none";
+
+					// Phase B: pure log zoom 600x -> 1x, camera pinned to frozenEarth.
+					// Every decade (600->60->6->1) gets equal screen-time.
+					scene.transition = {
+						mode: "earthZoomOut",
+						logZoom: true,
+						start: performance.now(),
+						duration: 2600,
+						fromCam: { x: frozenEarth.x, y: frozenEarth.y, zoom: 600 },
+						toCam: { x: frozenEarth.x, y: frozenEarth.y, zoom: 1 },
+						done: () => {
+							// Phase C: pan from Earth to solar-system centre at zoom 1.
+							// At 1x the pan is only ~orbit-radius pixels — gentle re-centre.
+							scene.transition = {
+								mode: "earthRecentre",
+								logZoom: false,
+								start: performance.now(),
+								duration: 700,
+								fromCam: { x: frozenEarth.x, y: frozenEarth.y, zoom: 1 },
+								toCam: { x: logicalW / 2, y: logicalH / 2, zoom: 1 },
+								done: () => {
+									scene.paused = false;
+									scene.exitFn = null;
+									earthFocusActive = false;
+									canvas.style.cursor = "default";
+								},
+							};
+						},
+					};
+				}, 490);
+			}
+
+			// ============================================
+			// MOON FOCUS SYSTEM
+			// ============================================
+
+			let moonFocusActive = false;
+			let moonFocusPhase = 'none'; // 'orbiting'|'eclipse'|'page'|'exiting'
+
+			// Animation state read by the render loop each frame
+			const moonFxState = {
+				glowMult: 1,
+				dimAlpha: 1,
+				whiteAlpha: 0,
+			};
+
+			let moonAnim = { active: false };
+			let moonEclipseAnim = { active: false };
+			let moonExitAnim = { active: false };
+
+			const moonOverlay = document.getElementById("moonFocusOverlay");
+			const moonPageEl = document.getElementById("moonPage");
+			const moonExitBtn = document.getElementById("moonExitBtn");
+			const moonWhiteout = document.getElementById("moonPageWhiteout");
+
+			moonExitBtn.addEventListener("click", exitMoonFocus);
+
+			function focusOnMoon() {
+				if (scene.exitFn || earthFocusActive || moonFocusActive) return;
+
+				moonFocusActive = true;
+				scene.paused = true;
+				scene.exitFn = () => { };
+
+				const frozenTime = orbitTime;
+
+				// Eclipse target angles: earth north of sun, moon between them
+				const tgtEarthAngle = Math.PI / 2;
+				const tgtMoonAngle = Math.PI / 2;
+
+				const tgtEarthPhase = tgtEarthAngle - frozenTime * system.earth.speed;
+				const tgtMoonPhase = tgtMoonAngle - frozenTime * system.moon.speed;
+
+				// Shortest angular path
+				let dEarth = tgtEarthPhase - system.earth.phase;
+				let dMoon = tgtMoonPhase - system.moon.phase;
+				while (dEarth > Math.PI) dEarth -= Math.PI * 2;
+				while (dEarth < -Math.PI) dEarth += Math.PI * 2;
+				while (dMoon > Math.PI) dMoon -= Math.PI * 2;
+				while (dMoon < -Math.PI) dMoon += Math.PI * 2;
+
+				moonAnim = {
+					active: true,
+					start: performance.now(),
+					duration: 1800,
+					fromEarthPhase: system.earth.phase,
+					toEarthPhase: system.earth.phase + dEarth,
+					fromMoonPhase: system.moon.phase,
+					toMoonPhase: system.moon.phase + dMoon,
+					fromCam: { x: camera.x, y: camera.y, zoom: camera.zoom },
+					toCam: { x: logicalW / 2, y: logicalH / 2, zoom: 4 },
+				};
+
+				moonFocusPhase = 'orbiting';
+			}
+
+			function startMoonEclipse() {
+				moonFocusPhase = 'eclipse';
+				moonEclipseAnim = { active: true, start: performance.now(), duration: 2200 };
+			}
+
+			function showMoonPage() {
+				moonFocusPhase = 'page';
+				moonPageEl.scrollTop = 0;
+				moonWhiteout.style.transition = '';
+				moonWhiteout.style.opacity = '0';
+				moonPageEl.style.opacity = '1';
+				moonOverlay.classList.remove("hidden");
+				moonPageEl.classList.add("interactive");
+
+				// Trigger staggered fade-in for page content
+				moonPageEl.classList.remove("fading-in");
+				moonPageEl.offsetHeight; // reflow flush so animation always restarts
+				moonPageEl.classList.add("fading-in");
+
+				// Exit button fades in with a slight delay
+				setTimeout(() => moonExitBtn.classList.add("visible"), 200);
+			}
+
+			function exitMoonFocus() {
+				if (moonFocusPhase !== 'page') return;
+
+				moonFocusPhase = 'exiting';
+				moonExitBtn.classList.remove("visible");
+				moonPageEl.classList.remove("interactive");
+				moonPageEl.classList.remove("fading-in");
+
+				// Snapshot camera now (currently at eclipse zoom 4x, centred on origin)
+				const exitFromCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+
+				// Whiteout fades over the page (400ms)
+				moonWhiteout.style.transition = 'opacity 0.4s ease';
+				moonWhiteout.style.opacity = '1';
+
+				setTimeout(() => {
+					// Canvas whiteAlpha is 1; hiding the CSS overlay is seamless
+					moonWhiteout.style.transition = '';
+					moonWhiteout.style.opacity = '0';
+					moonOverlay.classList.add("hidden");
+
+					// Reset eclipse fx so bodies draw normally as white fades
+					moonFxState.glowMult = 1;
+					moonFxState.dimAlpha = 1;
+
+					// Start exit animation: white 1->0 AND zoom 4->1 simultaneously
+					moonExitAnim = {
+						active: true,
+						start: performance.now(),
+						duration: 1400,
+						fromCam: exitFromCam,
+						toCam: { x: logicalW / 2, y: logicalH / 2, zoom: 1 },
+					};
+				}, 420);
+			}
+
+
+			// ============================================
+			// RENDER LOOP
+			// ============================================
+
+			function render(now) {
+				requestAnimationFrame(render);
+
+				if (!lastNow) lastNow = now;
+				const dt = now - lastNow;
+				lastNow = now;
+
+				if (!scene.paused) orbitTime += dt;
+
+				// ── Moon orbit animation ──────────────────────────
+				if (moonAnim.active) {
+					const mt = Math.min((now - moonAnim.start) / moonAnim.duration, 1);
+					const me = easeInOutCubic(mt);
+					system.earth.phase = lerp(moonAnim.fromEarthPhase, moonAnim.toEarthPhase, me);
+					system.moon.phase = lerp(moonAnim.fromMoonPhase, moonAnim.toMoonPhase, me);
+					camera.x = lerp(moonAnim.fromCam.x, moonAnim.toCam.x, me);
+					camera.y = lerp(moonAnim.fromCam.y, moonAnim.toCam.y, me);
+					camera.zoom = lerp(moonAnim.fromCam.zoom, moonAnim.toCam.zoom, me);
+					if (mt >= 1) { moonAnim.active = false; startMoonEclipse(); }
+				}
+
+				// ── Moon eclipse effect ───────────────────────────
+				if (moonEclipseAnim.active) {
+					const et = Math.min((now - moonEclipseAnim.start) / moonEclipseAnim.duration, 1);
+					const ee = easeInOutCubic(et);
+					moonFxState.glowMult = lerp(1, 40, ee);
+					moonFxState.dimAlpha = lerp(1, 0, ee);
+					// White fade starts at 60% through the eclipse
+					moonFxState.whiteAlpha = Math.max(0, (ee - 0.6) / 0.4);
+					if (et >= 1) { moonEclipseAnim.active = false; showMoonPage(); }
+				}
+
+				// ── Moon exit: fade white + zoom back to 1x simultaneously ─
+				if (moonExitAnim.active) {
+					const xt = Math.min((now - moonExitAnim.start) / moonExitAnim.duration, 1);
+					const xe = easeInOutCubic(xt);
+					// White overlay fades out
+					moonFxState.whiteAlpha = lerp(1, 0, xe);
+					// Camera zooms from eclipse zoom back to 1x and re-centres
+					camera.x = lerp(moonExitAnim.fromCam.x, moonExitAnim.toCam.x, xe);
+					camera.y = lerp(moonExitAnim.fromCam.y, moonExitAnim.toCam.y, xe);
+					camera.zoom = lerp(moonExitAnim.fromCam.zoom, moonExitAnim.toCam.zoom, xe);
+					if (xt >= 1) {
+						moonExitAnim.active = false;
+						moonFxState.whiteAlpha = 0;
+						moonFocusActive = false;
+						moonFocusPhase = 'none';
+						scene.paused = false;
+						scene.exitFn = null;
+					}
+				}
+
+				// ── Pre-focus clear animation ─────────────────────────────────
+				if (preClearAnim.active) {
+					const pt = Math.min((now - preClearAnim.start) / preClearAnim.duration, 1);
+					preClearAnim.setter(lerp(preClearAnim.from, preClearAnim.to, easeInOutCubic(pt)));
+					if (pt >= 1) { preClearAnim.active = false; preClearAnim.onDone(); }
+				}
+
+				if (scene.transition) {
+					const t = Math.min((now - scene.transition.start) / scene.transition.duration, 1);
+
+					// earthZoomOut: ease-out-expo — dramatic deceleration as the solar
+					// system comes into frame. All other modes (including earthZoomUp,
+					// earthZoomIn, earthRecentre) use smooth cubic in-out.
+					const e = (scene.transition.mode === "earthZoomOut")
+						? easeOutExpo(t)
+						: easeInOutCubic(t);
+
+					camera.x = lerp(scene.transition.fromCam.x, scene.transition.toCam.x, e);
+					camera.y = lerp(scene.transition.fromCam.y, scene.transition.toCam.y, e);
+
+					// logZoom: interpolate in log-space so each step covers an equal zoom ratio.
+					// Required for large multiplier ranges (e.g. 600->1) where linear lerp
+					// spends 99% of its time barely moving before snapping at the end.
+					camera.zoom = scene.transition.logZoom
+						? lerpLog(scene.transition.fromCam.zoom, scene.transition.toCam.zoom, e)
+						: lerp(scene.transition.fromCam.zoom, scene.transition.toCam.zoom, e);
+
+					if (scene.transition.mode === "in" && scene.focusBody) {
+						scene.focusBody.sprite.frame = lerp(scene.transition.frameFrom, scene.transition.frameTo, e);
+					} else if (scene.transition.mode === "out" && scene.focusBody) {
+						scene.focusBody.sprite.frame = lerp(scene.transition.frameFrom, scene.transition.frameTo, e);
+					}
+
+					if (t >= 1) {
+						const done = scene.transition.done;
+						scene.transition = null;
+						if (done) done();
+					}
+				}
+
+				ctx.setTransform(1, 0, 0, 1, 0, 0);
+				ctx.clearRect(0, 0, logicalW, logicalH);
+				drawStars(now);
+
+				ctx.setTransform(
+					camera.zoom, 0, 0, camera.zoom,
+					logicalW * 0.5 - camera.x * camera.zoom,
+					logicalH * 0.5 - camera.y * camera.zoom
+				);
+
+				const cx = logicalW / 2;
+				const cy = logicalH / 2;
+
+				if (!scene.paused) {
+					system.sun.sprite.update(system.sun.animationSpeed);
+					system.earth.sprite.update(system.earth.animationSpeed);
+					system.moon.sprite.update(system.moon.animationSpeed);
+					system.draft.sprite.update(system.draft.animationSpeed);
+				}
+
+				const earthAngle = system.earth.phase + orbitTime * system.earth.speed;
+				const moonAngle = system.moon.phase + orbitTime * system.moon.speed;
+				const draftAngle = system.draft.phase + orbitTime * system.draft.speed;
+
+				const earthPos = {
+					x: cx + Math.cos(earthAngle) * system.earth.orbitX,
+					y: cy + Math.sin(earthAngle) * system.earth.orbitY,
+				};
+
+				const moonPos = {
+					x: earthPos.x + Math.cos(moonAngle) * system.moon.orbitX,
+					y: earthPos.y + Math.sin(moonAngle) * system.moon.orbitY,
+				};
+
+				const draftRotation = Math.PI * 0.9;
+				const ex = Math.cos(draftAngle) * system.draft.orbitX;
+				const ey = Math.sin(draftAngle) * system.draft.orbitY;
+				const tx = -Math.sin(draftAngle) * system.draft.orbitX;
+				const ty = Math.cos(draftAngle) * system.draft.orbitY;
+				const cosR = Math.cos(draftRotation);
+				const sinR = Math.sin(draftRotation);
+
+				const draftPos = {
+					x: cx + ex * cosR - ey * sinR,
+					y: cy + ex * sinR + ey * cosR,
+				};
+
+				const tangent = normalize(tx * cosR - ty * sinR, tx * sinR + ty * cosR);
+				const gravity = normalize(cx - draftPos.x, cy - draftPos.y);
+
+				worldPositions.sun = { x: cx, y: cy };
+				worldPositions.earth = earthPos;
+				worldPositions.moon = moonPos;
+				worldPositions.draft = draftPos;
+
+				drawOrbit(cx, cy, system.earth.orbitX, system.earth.orbitY);
+				drawOrbit(earthPos.x, earthPos.y, system.moon.orbitX, system.moon.orbitY);
+				drawRotatedOrbit(cx, cy, system.draft.orbitX, system.draft.orbitY, draftRotation);
+
+				drawVector(draftPos.x, draftPos.y, -tangent.x, -tangent.y, 110, "rgba(0,255,255,0.9)");
+				drawVector(draftPos.x, draftPos.y, gravity.x, gravity.y, 90, "rgba(255,120,120,0.9)");
+
+				const drawList = [];
+
+				// Compute hover states for cursor
+				const earthR_hover = system.earth.sprite.frameWidth * system.earth.scale * 0.5;
+				const draftR_hover = system.draft.sprite.frameWidth * system.draft.scale * 0.5;
+				const earthHovered = !earthFocusActive && !moonFocusActive && pointInBody(mouse.x, mouse.y, earthPos.x, earthPos.y, earthR_hover);
+				const draftHovered = !earthFocusActive && !moonFocusActive && !scene.exitFn && pointInBody(mouse.x, mouse.y, draftPos.x, draftPos.y, draftR_hover);
+				const moonR_hover = system.moon.sprite.frameWidth * system.moon.scale * 0.5;
+				const moonHovered = !moonFocusActive && !earthFocusActive && !scene.exitFn && pointInBody(mouse.x, mouse.y, moonPos.x, moonPos.y, moonR_hover);
+				canvas.style.cursor = (earthHovered || draftHovered || moonHovered) ? "pointer" : "default";
+
+				drawList.push({
+					y: cy,
+					draw: () => {
+						const r = system.sun.sprite.frameWidth * system.sun.scale * 0.5;
+						const sunFocusable = !earthFocusActive && !moonFocusActive && !sunMenuActive && !scene.exitFn;
+						const sunHov = sunFocusable && pointInBody(mouse.x, mouse.y, cx, cy, r);
+						if (sunHov) canvas.style.cursor = "pointer";
+						drawGlow(cx, cy, r, system.sun.glowRadius, system.sun.glowColor, sunHov ? 1.35 : 1);
+						system.sun.sprite.draw(cx, cy, system.sun.scale);
+					},
+				});
+
+				drawList.push({
+					y: earthPos.y,
+					draw: () => {
+						const r = system.earth.sprite.frameWidth * system.earth.scale * 0.5;
+						drawGlow(earthPos.x, earthPos.y, r, system.earth.glowRadius, system.earth.glowColor, earthHovered ? 1.5 : 1);
+						system.earth.sprite.draw(earthPos.x, earthPos.y, system.earth.scale);
+					},
+				});
+
+				drawList.push({
+					y: moonPos.y,
+					draw: () => {
+						const r = system.moon.sprite.frameWidth * system.moon.scale * 0.5;
+						const moonHoverable = !moonFocusActive && !earthFocusActive && !scene.exitFn;
+						const moonHov = moonHoverable && pointInBody(mouse.x, mouse.y, moonPos.x, moonPos.y, r);
+						const glowMult = moonFocusActive ? moonFxState.glowMult : (moonHov ? 2 : 1);
+						ctx.save();
+						if (moonFocusActive) ctx.globalAlpha = Math.max(0, moonFxState.dimAlpha);
+						drawGlow(moonPos.x, moonPos.y, r, system.moon.glowRadius, system.moon.glowColor, glowMult);
+						system.moon.sprite.draw(moonPos.x, moonPos.y, system.moon.scale);
+						ctx.restore();
+					},
+				});
+
+				drawList.push({
+					y: draftPos.y,
+					draw: () => {
+						const r = system.draft.sprite.frameWidth * system.draft.scale * 0.5;
+						drawGlow(draftPos.x, draftPos.y, r, system.draft.glowRadius, system.draft.glowColor, draftHovered ? 1.5 : 1);
+						system.draft.sprite.draw(draftPos.x, draftPos.y, system.draft.scale);
+					},
+				});
+
+				drawList.sort((a, b) => a.y - b.y);
+				for (const item of drawList) item.draw();
+
+				// Sun menu white fade
+				tickSunFade(now);
+
+				// Moon eclipse / exit: full-screen white overlay drawn in screen space
+				const totalWhite = Math.min(1, moonFxState.whiteAlpha + sunFade.alpha);
+				if (totalWhite > 0) {
+					ctx.setTransform(1, 0, 0, 1, 0, 0);
+					ctx.fillStyle = `rgba(255,255,255,${totalWhite})`;
+					ctx.fillRect(0, 0, logicalW, logicalH);
+				}
+			}
+
+			requestAnimationFrame(render);
+
+			// ============================================
+			// SUN MENU SYSTEM
+			// ============================================
+
+			let sunMenuActive = false;
+
+			const sunMenuOverlay = document.getElementById("sunMenuOverlay");
+			const sunMenuClose = document.getElementById("sunMenuClose");
+			const sunMenuCanvas = document.getElementById("sunMenuCanvas");
+			const sunMenuCtx = sunMenuCanvas.getContext("2d");
+
+			// White fade state — shared by sun menu open/close
+			const sunFade = { alpha: 0, active: false, dir: 0, start: 0, duration: 0, onDone: null };
+
+			function tickSunFade(now) {
+				if (!sunFade.active) return;
+				const t = Math.min((now - sunFade.start) / sunFade.duration, 1);
+				sunFade.alpha = sunFade.dir > 0 ? easeInOutCubic(t) : 1 - easeInOutCubic(t);
+				if (t >= 1) {
+					sunFade.active = false;
+					if (sunFade.onDone) sunFade.onDone();
+				}
+			}
+
+			function openSunMenu() {
+				if (sunMenuActive || earthFocusActive || moonFocusActive) return;
+				sunMenuActive = true;
+				scene.paused = true;
+
+				// Phase 1: fade canvas to white (350ms)
+				sunFade.alpha = 0;
+				sunFade.dir = 1;
+				sunFade.start = performance.now();
+				sunFade.duration = 350;
+				sunFade.active = true;
+				sunFade.onDone = () => {
+					// Phase 2: show menu at full white, then fade overlay IN
+					sunMenuOverlay.style.transition = "none";
+					sunMenuOverlay.style.opacity = "1";
+					sunMenuOverlay.classList.add("active");
+
+					// Reflow flush then trigger stagger animation
+					sunMenuOverlay.classList.remove("entering");
+					void sunMenuOverlay.offsetHeight;
+					sunMenuOverlay.classList.add("entering");
+
+					// Canvas white can now fade away — menu covers it
+					sunFade.alpha = 0;
+
+					// Show close button
+					setTimeout(() => sunMenuClose.classList.add("visible"), 250);
+
+					// Animate the right-panel mini solar system
+					startSunMenuCanvas();
+				};
+			}
+
+			function closeSunMenu(onDone) {
+				sunMenuClose.classList.remove("visible");
+				sunMenuOverlay.classList.remove("entering");
+
+				// Fade menu overlay out (250ms CSS)
+				sunMenuOverlay.style.transition = "opacity 0.25s ease";
+				sunMenuOverlay.style.opacity = "0";
+
+				setTimeout(() => {
+					sunMenuOverlay.classList.remove("active");
+					sunMenuOverlay.style.transition = "";
+					if (onDone) onDone();
+				}, 260);
+			}
+
+			sunMenuClose.addEventListener("click", () => {
+				closeSunMenu(() => {
+					sunMenuActive = false;
+					scene.paused = false;
+				});
+			});
+
+			// Nav items — white fade out of menu, trigger target page
+			document.querySelectorAll(".sun-menu-item").forEach(item => {
+				item.addEventListener("click", () => {
+					const target = item.dataset.target;
+					closeSunMenu(() => {
+						// Brief pause so menu is fully gone, then open target
+						setTimeout(() => {
+							sunMenuActive = false;
+							scene.paused = false;
+							if (target === "earth") focusOnEarth();
+							else if (target === "moon") focusOnMoon();
+							else if (target === "draft") {
+								focusOnBody(
+									system.draft, () => worldPositions.draft, () => { }, () => { },
+									{ zoom: 6, duration: 1200, pan: { x: 40, y: -80 }, targetFrame: 23, exitFrame: 0 }
+								);
+							}
+						}, 80);
+					});
+				});
+			});
+
+			// ── Mini solar system drawn on the right panel ───────────────────
+			let sunMenuRaf = null;
+			let sunMenuTime = 0;
+			let sunMenuLastNow = 0;
+
+			function startSunMenuCanvas() {
+				if (sunMenuRaf) cancelAnimationFrame(sunMenuRaf);
+				sunMenuTime = 0;
+				sunMenuLastNow = 0;
+				runSunMenuCanvas();
+			}
+
+			function runSunMenuCanvas() {
+				if (!sunMenuActive) return;
+
+				const panel = document.getElementById("sunMenuRight");
+				sunMenuCanvas.width = panel.offsetWidth;
+				sunMenuCanvas.height = panel.offsetHeight;
+
+				const now = performance.now();
+				if (!sunMenuLastNow) sunMenuLastNow = now;
+				sunMenuTime += now - sunMenuLastNow;
+				sunMenuLastNow = now;
+
+				const W = sunMenuCanvas.width;
+				const H = sunMenuCanvas.height;
+				const cx = W / 2;
+				const cy = H / 2;
+				const sc = sunMenuCtx;
+
+				sc.clearRect(0, 0, W, H);
+
+				// Sun glow
+				const sunR = 28;
+				const sunGlow = sc.createRadialGradient(cx, cy, sunR, cx, cy, sunR + 60);
+				sunGlow.addColorStop(0, "rgba(255,164,18,0.55)");
+				sunGlow.addColorStop(1, "rgba(255,164,18,0)");
+				sc.fillStyle = sunGlow;
+				sc.beginPath(); sc.arc(cx, cy, sunR + 60, 0, Math.PI * 2); sc.fill();
+				// Sun disc
+				sc.fillStyle = "rgba(255,200,60,0.85)";
+				sc.beginPath(); sc.arc(cx, cy, sunR, 0, Math.PI * 2); sc.fill();
+
+				const base = Math.min(W, H);
+				const eOX = base * 0.35, eOY = base * 0.07;
+
+				// Earth orbit
+				sc.beginPath();
+				sc.strokeStyle = "rgba(0,0,0,0.07)";
+				sc.lineWidth = 1;
+				sc.ellipse(cx, cy, eOX, eOY, 0, 0, Math.PI * 2);
+				sc.stroke();
+
+				// Earth position
+				const eA = system.earth.phase + sunMenuTime * system.earth.speed;
+				const eX = cx + Math.cos(eA) * eOX;
+				const eY = cy + Math.sin(eA) * eOY;
+
+				// Earth glow + disc
+				const eGlow = sc.createRadialGradient(eX, eY, 7, eX, eY, 22);
+				eGlow.addColorStop(0, "rgba(78,160,240,0.45)");
+				eGlow.addColorStop(1, "rgba(78,160,240,0)");
+				sc.fillStyle = eGlow;
+				sc.beginPath(); sc.arc(eX, eY, 22, 0, Math.PI * 2); sc.fill();
+				sc.fillStyle = "rgba(70,150,235,0.9)";
+				sc.beginPath(); sc.arc(eX, eY, 7, 0, Math.PI * 2); sc.fill();
+
+				// Moon orbit
+				sc.beginPath();
+				sc.strokeStyle = "rgba(0,0,0,0.05)";
+				sc.lineWidth = 0.75;
+				sc.ellipse(eX, eY, 18, 7, 0, 0, Math.PI * 2);
+				sc.stroke();
+
+				// Moon position
+				const mA = system.moon.phase + sunMenuTime * system.moon.speed;
+				const mX = eX + Math.cos(mA) * 18;
+				const mY = eY + Math.sin(mA) * 7;
+				sc.fillStyle = "rgba(160,160,160,0.85)";
+				sc.beginPath(); sc.arc(mX, mY, 3, 0, Math.PI * 2); sc.fill();
+
+				// Draft orbit — rotated ellipse matching main scene proportions
+				// Main: draftOrbitX = base*0.68, earthOrbitX = base*0.60 → ratio 1.133
+				const dOX = eOX * (0.68 / 0.60);
+				const dOY = eOY * (0.15 / 0.10);
+				const dRot = Math.PI * 0.9;
+				sc.save();
+				sc.translate(cx, cy);
+				sc.rotate(dRot);
+				sc.beginPath();
+				sc.strokeStyle = "rgba(0,0,0,0.07)";
+				sc.lineWidth = 1;
+				sc.ellipse(0, 0, dOX, dOY, 0, 0, Math.PI * 2);
+				sc.stroke();
+				sc.restore();
+
+				// Draft position
+				const dA = system.draft.phase + sunMenuTime * system.draft.speed;
+				const dEx = Math.cos(dA) * dOX;
+				const dEy = Math.sin(dA) * dOY;
+				const cosR = Math.cos(dRot), sinR = Math.sin(dRot);
+				const dX = cx + dEx * cosR - dEy * sinR;
+				const dY = cy + dEx * sinR + dEy * cosR;
+
+				// Draft glow + disc
+				const dGlow = sc.createRadialGradient(dX, dY, 4, dX, dY, 16);
+				dGlow.addColorStop(0, "rgba(120,120,120,0.35)");
+				dGlow.addColorStop(1, "rgba(120,120,120,0)");
+				sc.fillStyle = dGlow;
+				sc.beginPath(); sc.arc(dX, dY, 16, 0, Math.PI * 2); sc.fill();
+				sc.fillStyle = "rgba(100,100,100,0.88)";
+				sc.beginPath(); sc.arc(dX, dY, 5, 0, Math.PI * 2); sc.fill();
+
+				sunMenuRaf = requestAnimationFrame(runSunMenuCanvas);
+			}
+
+
+			// ============================================
+			// CLICK HANDLER
+			// ============================================
+
+			canvas.addEventListener("click", () => {
+				if (earthFocusActive || moonFocusActive || sunMenuActive) return;
+
+				const worldMouse = screenToWorld(mouse.x, mouse.y);
+
+				const draft = worldPositions.draft;
+				const draftR = system.draft.sprite.frameWidth * system.draft.scale * 0.5;
+				const draftClicked = pointInBody(worldMouse.x, worldMouse.y, draft.x, draft.y, draftR);
+
+				const earth = worldPositions.earth;
+				const earthR = system.earth.sprite.frameWidth * system.earth.scale * 0.5;
+				const earthClicked = pointInBody(worldMouse.x, worldMouse.y, earth.x, earth.y, earthR);
+
+				const moon = worldPositions.moon;
+				const moonR = system.moon.sprite.frameWidth * system.moon.scale * 0.5;
+				const moonClicked = pointInBody(worldMouse.x, worldMouse.y, moon.x, moon.y, moonR);
+
+				const sun = worldPositions.sun;
+				const sunR = system.sun.sprite.frameWidth * system.sun.scale * 0.5;
+				const sunClicked = !scene.exitFn && pointInBody(worldMouse.x, worldMouse.y, sun.x, sun.y, sunR);
+
+				if (!draftClicked && !earthClicked && !moonClicked && !sunClicked && !scene.exitFn) return;
+
+				if (scene.exitFn) { scene.exitFn(); return; }
+
+				if (sunClicked) { openSunMenu(); return; }
+				if (moonClicked) { focusOnMoon(); return; }
+				if (earthClicked) { focusOnEarth(); return; }
+
+				if (draftClicked) {
+					const cx = logicalW / 2, cy = logicalH / 2;
+					const draftRotation = Math.PI * 0.9;
+					const currentAngle = system.draft.phase + orbitTime * system.draft.speed;
+
+					// Pause and block clicks while we check / animate
+					scene.paused = true;
+					scene.exitFn = () => { };
+
+					const draftBodyR = system.draft.sprite.frameWidth * system.draft.scale * 0.5;
+					clearThenFocus(
+						currentAngle,
+						system.draft.orbitX, system.draft.orbitY,
+						cx, cy, draftRotation,
+						v => { if (v === undefined) return system.draft.phase; system.draft.phase = v; },
+						draftBodyR,
+						() => {
+							scene.paused = false;
+							scene.exitFn = null;
+							focusOnBody(
+								system.draft, () => worldPositions.draft, () => { }, () => { },
+								{ zoom: 6, duration: 1200, pan: { x: 40, y: -80 }, targetFrame: 23, exitFrame: 0 }
+							);
+						}
+					);
+				}
+			});
+		});
+	</script>
+</body>
+
+</html>
